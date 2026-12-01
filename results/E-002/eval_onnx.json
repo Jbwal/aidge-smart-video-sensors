@@ -1,0 +1,19 @@
+{
+  "onnx": "/home/jean/Downloads/aidge-smart-video-sensors-training-v2/aidge-smart-video-sensors/models/E-002/bikelite64x4_fp32_best.onnx",
+  "eval_neg_ratio": 1.0,
+  "conf_thr": 0.35,
+  "val": {
+    "ap": 0.06610979289461397,
+    "precision": 0.18436578171091444,
+    "recall": 0.1388888888888889,
+    "loss": 1.9120464523700347,
+    "n_images": 684
+  },
+  "test": {
+    "ap": 0.05800553614571553,
+    "precision": 0.1986863711001642,
+    "recall": 0.13565022421524664,
+    "loss": 1.923602421682495,
+    "n_images": 693
+  }
+}

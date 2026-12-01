@@ -1,0 +1,148 @@
+{
+  "exp_id": "E-001",
+  "onnx": "models/E-001/v2_fp32_best.onnx",
+  "val_fp32": {
+    "ap": 0.15420989135938987,
+    "precision": 0.2955729166666667,
+    "recall": 0.25222222222222224,
+    "loss": 1.6286332424731687,
+    "n_images": 684
+  },
+  "configs": {
+    "B_max_fakeq": {
+      "cfg": {
+        "clipping": "MAX",
+        "optimize_signs": false,
+        "fake_quantize": true
+      },
+      "val": {
+        "float": {
+          "ap": 0.008040469756233017,
+          "precision": 0.0,
+          "recall": 0.0,
+          "loss": 3.1486903009655243,
+          "n_images": 684
+        },
+        "int8": {
+          "error": "RuntimeError: missing or invalid registrar key: \"[int8, Default, [(16, 16), (1, 1), (120, 120), (160, 160)], any, Any, [], any, Any, [], any, Any, []], [float32, NCHW, [(16, 16), (1, 1), (122, 122), (162, 162)]]\" f"
+        }
+      }
+    },
+    "B_mse_fakeq": {
+      "cfg": {
+        "clipping": "MSE",
+        "optimize_signs": false,
+        "fake_quantize": true
+      },
+      "val": {
+        "float": {
+          "ap": 0.004835658811949107,
+          "precision": 0.0,
+          "recall": 0.0,
+          "loss": 3.512572108631412,
+          "n_images": 684
+        },
+        "int8": {
+          "error": "RuntimeError: missing or invalid registrar key: \"[int8, Default, [(16, 16), (1, 1), (120, 120), (160, 160)], any, Any, [], any, Any, [], any, Any, []], [float32, NCHW, [(16, 16), (1, 1), (122, 122), (162, 162)]]\" f"
+        }
+      }
+    },
+    "F_mse_calib640": {
+      "cfg": {
+        "clipping": "MSE",
+        "optimize_signs": false,
+        "fake_quantize": false,
+        "calib_batches": 40
+      },
+      "val": {
+        "int8": {
+          "ap": 0.07909529487293063,
+          "precision": 0.21703617269544925,
+          "recall": 0.20666666666666667,
+          "loss": 1.767629916937235,
+          "n_images": 684
+        }
+      }
+    },
+    "G_aa": {
+      "cfg": {
+        "clipping": "AA",
+        "optimize_signs": false,
+        "fake_quantize": false
+      },
+      "val": {
+        "int8": {
+          "ap": 0.15113430903313574,
+          "precision": 0.2890528905289053,
+          "recall": 0.2611111111111111,
+          "loss": 1.6313216413809406,
+          "n_images": 684
+        }
+      }
+    },
+    "G_kl": {
+      "cfg": {
+        "clipping": "KL",
+        "optimize_signs": false,
+        "fake_quantize": false
+      },
+      "val": {
+        "int8": {
+          "ap": 0.14992777132610863,
+          "precision": 0.26292134831460673,
+          "recall": 0.26,
+          "loss": 1.6390624077023068,
+          "n_images": 684
+        }
+      }
+    },
+    "G_sigma3": {
+      "cfg": {
+        "clipping": "SIGMA3",
+        "optimize_signs": false,
+        "fake_quantize": false
+      },
+      "val": {
+        "int8": {
+          "ap": 0.15024764618597428,
+          "precision": 0.2838479809976247,
+          "recall": 0.26555555555555554,
+          "loss": 1.6299455986493236,
+          "n_images": 684
+        }
+      }
+    },
+    "G_sigma4": {
+      "cfg": {
+        "clipping": "SIGMA4",
+        "optimize_signs": false,
+        "fake_quantize": false
+      },
+      "val": {
+        "int8": {
+          "ap": 0.1517823606450463,
+          "precision": 0.2948885976408912,
+          "recall": 0.25,
+          "loss": 1.6329323984281936,
+          "n_images": 684
+        }
+      }
+    },
+    "G_sigma5": {
+      "cfg": {
+        "clipping": "SIGMA5",
+        "optimize_signs": false,
+        "fake_quantize": false
+      },
+      "val": {
+        "int8": {
+          "ap": 0.15719522955222104,
+          "precision": 0.2994652406417112,
+          "recall": 0.24888888888888888,
+          "loss": 1.6358777313146948,
+          "n_images": 684
+        }
+      }
+    }
+  }
+}

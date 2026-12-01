@@ -11,7 +11,7 @@
 #include "kernels/nnpa.hpp"
 
 // Memory block
-static unsigned char mem_0[384000];
+static unsigned char mem_0[6000];
 
 
 void model_forward (const int8_t* _0__NNPA_0_input_0,float** _0__NNPA_0_output_0_ptr)

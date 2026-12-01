@@ -1,105 +1,135 @@
-import random as rd
+"""
+PTQ 8 bits + export ColibryNPU d'une expérience entraînée.
+
+    EXP_ID=E-001 ARCH=v2 python src/quantize_export_colibry.py
+    EXP_ID=E-001 ARCH=v2 OPTIMIZE_SIGNS=1 python src/quantize_export_colibry.py   # variante à mesurer
+
+Corrige les points de l'audit :
+  B2  charge l'ONNX de l'expérience demandée (models/<EXP_ID>/<ARCH>_fp32_best.onnx), plus le v1 en dur ;
+  B3  l'export est fait en BATCH 1 (vérifié dans le header généré), plus en batch 16 ;
+  B10 l'AP50 FP32 et PTQ est mesurée sur TOUTE la validation, plus seulement à l'œil sur 16 images ;
+  B1  décodage avec le stride déduit de la sortie (utils.decode_predictions).
+La calibration utilise le split TRAIN : val sert à mesurer, test reste intouché.
+
+Appels Aidge : ceux de votre script d'origine (repris de bikeVision.ipynb), arguments inchangés,
+sauf optimize_signs rendu configurable. Activations int8 + entrée int8 (round(x * 127)) : c'est la
+configuration de l'exemple ASYGN ; le main.cpp généré convertit l'entrée en uint8 (+128) pour le NNPA.
+Le carnet (P1 p.13) parle d'uint8 asymétrique : à confirmer avec ASYGN, ne rien forcer sans mesure.
+
+Sorties :
+  models/<EXP_ID>/colibry_export/            copie du dossier d'export (bitstream .nnpa, main.cpp, Makefile...)
+  results/<EXP_ID>/quantization.json         AP50 FP32 vs PTQ, écart des sorties, dims exportées, mémoire
+  results/<EXP_ID>/ptq_fp32.png, ptq_int8.png  mêmes 8 images, avant / après quantification
+"""
+import json
+import os
+import random
+import re
+import shutil
+from datetime import datetime
 from pathlib import Path
+
 import cv2
 import numpy as np
-
 import aidge_core
-import aidge_backend_cpu
+import aidge_backend_cpu  # noqa: F401
 import aidge_onnx
 import aidge_quantization
-import aidge_export_colibry
 
+try:  # seul l'export en a besoin : sans lui, la PTQ est quand même mesurée
+    import aidge_export_colibry
+except ModuleNotFoundError:
+    aidge_export_colibry = None
+
+from config import (ARCH, EXP_ID, EXP_MODEL_DIR, EXP_RESULTS_DIR, ONNX_BEST_PATH, PROJECT_ROOT,
+                    IMAGE_HEIGHT, IMAGE_WIDTH, GRID_H, GRID_W)
+from dataset import load_dataset_list, build_batch_arrays
+from eval_onnx import evaluate_graph, EVAL_NEG_RATIO, EVAL_CONF_THR
 from utils import decode_predictions, plot_batch
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-ONNX_FP32_PATH = PROJECT_ROOT / "models" / "person_detector_aidge_fp32.onnx"
-VAL_IMG_DIR = PROJECT_ROOT / "data" / "processed" / "images" / "val"
-
 BATCH_SIZE = 16
-N_CALIBRATION_BATCH = 5
-CONFIDENCE_THRESHOLD = 0.30
+N_CALIB_BATCHES = int(os.environ.get("N_CALIB_BATCHES", 10))     # 160 images de calibration
+OPTIMIZE_SIGNS = os.environ.get("OPTIMIZE_SIGNS", "0") == "1"
+# SIGMA5 : choisi par ptq_sweep sur E-001 (perte AP50 val -0,003 contre +0,113 avec MAX).
+# Les valeurs disponibles dépendent de la version : MAX, MSE, AA, KL, SIGMA3, SIGMA4, SIGMA5 (0.10).
+CLIPPING = os.environ.get("CLIPPING", "SIGMA5")
+MAX_AP_DROP = 0.02                                                # au-delà : PTQ jugée dégradante
+SEED = 42
 
 
-def load_val_images():
-    """Charge toutes les images QQVGA de validation en mémoire."""
-    paths = sorted(VAL_IMG_DIR.glob("*.png"))
-    if len(paths) < BATCH_SIZE * N_CALIBRATION_BATCH:
-        raise RuntimeError(f"Pas assez d'images dans {VAL_IMG_DIR}")
-    return [cv2.imread(str(p), cv2.IMREAD_GRAYSCALE).astype(np.float32) for p in paths]
+def to_int8_tensor(imgs_norm):
+    """Entrée PTQ : image normalisée [-1, 1] -> int8, comme dans le script d'origine (échelle 127)."""
+    q = np.clip(np.round(imgs_norm * 127.0), -128, 127).astype(np.int8)
+    t = aidge_core.Tensor(np.ascontiguousarray(q))
+    t.to_dtype(aidge_core.dtype.int8)
+    return t
 
 
-def run_ptq_and_export_colibry():
+def run_forward(model, x_tensor):
+    sched = aidge_core.SequentialScheduler(model)
+    sched.forward(True, [x_tensor])
+    return np.asarray(model.get_ordered_outputs()[0][0].get_operator().get_output(0), dtype=np.float32).copy()
+
+
+def read_export_header(export_dir):
+    """Dimensions déclarées dans dnn/include/layers/*.h (ex. _0__NNPA_0_INPUT_0_IN_BATCH)."""
+    dims = {}
+    for h in Path(export_dir, "dnn", "include", "layers").glob("*.h"):
+        for key, val in re.findall(r"#define\s+\w+?_((?:INPUT|OUTPUT)_\d+_\w+)\s+(\d+)", h.read_text()):
+            dims[key] = int(val)
+    return dims
+
+
+def main():
     aidge_core.Log.set_console_level(aidge_core.Level.Notice)
+    random.seed(SEED)
+    if not ONNX_BEST_PATH.is_file():
+        raise FileNotFoundError(f"{ONNX_BEST_PATH} introuvable : vérifiez EXP_ID={EXP_ID} et ARCH={ARCH}")
+    EXP_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    print(f"[{EXP_ID}] {ONNX_BEST_PATH.relative_to(PROJECT_ROOT)} | clipping={CLIPPING} | optimize_signs={OPTIMIZE_SIGNS}")
 
-    if not ONNX_FP32_PATH.is_file():
-        raise FileNotFoundError(
-            f"Modèle introuvable : {ONNX_FP32_PATH}\n"
-            "Lancez d'abord : python src/train_aidge.py"
-        )
+    # 1. Graphe FP32 (chargement identique à l'original)
+    dims = [[BATCH_SIZE, 1, IMAGE_HEIGHT, IMAGE_WIDTH]]
+    model = aidge_onnx.load_onnx(str(ONNX_BEST_PATH))
+    aidge_core.remove_flatten(model)
+    aidge_core.fuse_batchnorm(model)
+    aidge_core.expand_metaops(model)
+    model.forward_dims(dims=dims, allow_data_dependency=True)
+    model.compile("cpu", aidge_core.dtype.float32, dims=dims)
 
-    val_images = load_val_images()
-    rd.seed(42)
+    val_samples = load_dataset_list("val", keep_neg_ratio=EVAL_NEG_RATIO)
+    sched_fp32 = aidge_core.SequentialScheduler(model)
+    out_fp32 = model.get_ordered_outputs()[0][0]
+    m_fp32 = evaluate_graph(sched_fp32, out_fp32, val_samples, BATCH_SIZE)
+    print(f"FP32 val : AP50={m_fp32['ap']:.3f} P={m_fp32['precision']:.2f} R={m_fp32['recall']:.2f}")
 
-    # 1. Chargement et simplification du graphe AIDGE FP32 (comme dans bikeVision.ipynb)
-    aidge_model = aidge_onnx.load_onnx(str(ONNX_FP32_PATH))
-    aidge_core.remove_flatten(aidge_model)
-    aidge_core.fuse_batchnorm(aidge_model)
-    aidge_core.expand_metaops(aidge_model)
-    aidge_model.forward_dims(dims=[[BATCH_SIZE, 1, 120, 160]], allow_data_dependency=True)
-    aidge_model.compile("cpu", aidge_core.dtype.float32, dims=[[BATCH_SIZE, 1, 120, 160]])
+    # Lot fixe de 16 images de val avec personnes : comparaison des sorties brutes + figures
+    probe = [s for s in val_samples if s[1]][:BATCH_SIZE]
+    probe_imgs, _ = build_batch_arrays(probe, is_train=False)
+    ref_out = run_forward(model, aidge_core.Tensor(probe_imgs))
 
-    # 2. Évaluation et visualisation du modèle FP32 sur un batch de test
-    test_indices = rd.sample(range(len(val_images)), BATCH_SIZE)
-    image_batch = np.stack([val_images[i] for i in test_indices])
-
-    # Normalisation obligatoire [-1, 1] pour la quantification AIDGE
-    batch_normalized = image_batch.astype(np.float32) / 127.5 - 1.0
-    input_tensor = aidge_core.Tensor(batch_normalized[:, None, :, :])
-    input_tensor.to_dtype(aidge_core.dtype.float32)
-
-    scheduler = aidge_core.SequentialScheduler(aidge_model)
-    scheduler.forward(True, [input_tensor])
-
-    output_node = aidge_model.get_ordered_outputs()[0][0]
-    output_tensor = np.asarray(output_node.get_operator().get_output(0))
-
-    fp32_predictions = decode_predictions(output_tensor, confidence_threshold=CONFIDENCE_THRESHOLD)
-    plot_batch(
-        image_batch,
-        fp32_predictions,
-        cols=4,
-        figsize=(14, 10),
-        title="Prédictions Modèle AIDGE FP32",
-        save_name="predictions_fp32.png",
-    )
-
-    # 3. Construction du jeu de calibration (N_CALIBRATION_BATCH * BATCH_SIZE images)
-    n_samples = BATCH_SIZE * N_CALIBRATION_BATCH
-    calib_indices = rd.sample(range(len(val_images)), n_samples)
+    # 2. Calibration sur TRAIN (jamais val/test)
+    train_samples = load_dataset_list("train", keep_neg_ratio=0.25)
+    calib = random.sample(train_samples, BATCH_SIZE * N_CALIB_BATCHES)
     calibration_set = []
+    for b in range(N_CALIB_BATCHES):
+        imgs, _ = build_batch_arrays(calib[b * BATCH_SIZE:(b + 1) * BATCH_SIZE], is_train=False)
+        calibration_set.append(aidge_core.Tensor(imgs))
 
-    for batch_idx in range(N_CALIBRATION_BATCH):
-        b_idx = calib_indices[batch_idx * BATCH_SIZE : (batch_idx + 1) * BATCH_SIZE]
-        batch = np.stack([val_images[i] for i in b_idx])
-        batch = batch[:, None, :, :] / 127.5 - 1.0
-        calibration_set.append(aidge_core.Tensor(batch.astype(np.float32)))
-
-    # 4. Quantification Post-Entraînement (PTQ) pour ColibryNPU
-    ptq_model = aidge_model.clone()
-
+    # 3. PTQ (arguments du script d'origine)
+    ptq = model.clone()
     aidge_quantization.auto_assign_node_precision(
-        graphview=ptq_model,
+        graphview=ptq,
         act_precision=aidge_core.dtype.int8,
         weight_precision=aidge_core.dtype.int8,
         bias_precision=aidge_core.dtype.int32,
     )
-
     aidge_quantization.quantize_network(
-        network=ptq_model,
+        network=ptq,
         calibration_set=calibration_set,
-        clipping_mode=aidge_quantization.Clipping.MAX,
+        clipping_mode=getattr(aidge_quantization.Clipping, CLIPPING),
         no_quant=False,
-        optimize_signs=False,
+        optimize_signs=OPTIMIZE_SIGNS,
         single_shift=False,
         fold_graph=False,
         fake_quantize=False,
@@ -107,40 +137,99 @@ def run_ptq_and_export_colibry():
         dequantize=True,
     )
 
-    # 5. Vérification des prédictions après quantification PTQ
-    quantized_batch = np.round((image_batch / 127.5 - 1.0) * 127).astype(np.int8)
-    input_ptq = aidge_core.Tensor(quantized_batch[:, None, :, :])
-    input_ptq.to_dtype(aidge_core.dtype.int8)
+    # 4. Mesure PTQ sur toute la validation, même décodage, même seuil
+    sched_ptq = aidge_core.SequentialScheduler(ptq)
+    out_ptq = ptq.get_ordered_outputs()[0][0]
+    m_ptq = evaluate_graph(sched_ptq, out_ptq, val_samples, BATCH_SIZE, to_tensor=to_int8_tensor)
+    ptq_out = run_forward(ptq, to_int8_tensor(probe_imgs))
+    err = np.abs(ptq_out - ref_out)
+    out_err = {"max_abs": float(err.max()), "mean_abs": float(err.mean()),
+               "rel_to_fp32_std": float(err.mean() / (ref_out.std() + 1e-9)),
+               "logit_mean_abs": float(err[:, 4].mean()), "ltrb_mean_abs_stride_units": float(err[:, :4].mean())}
+    drop = m_fp32["ap"] - m_ptq["ap"]
+    print(f"PTQ  val : AP50={m_ptq['ap']:.3f} P={m_ptq['precision']:.2f} R={m_ptq['recall']:.2f} "
+          f"| perte AP50 = {drop:+.3f} | écart moyen des sorties = {out_err['mean_abs']:.3f}")
+    if drop > MAX_AP_DROP:
+        print(f"ATTENTION : la PTQ fait perdre plus de {MAX_AP_DROP} d'AP50 (vérifier l'échelle d'entrée).")
 
-    scheduler_ptq = aidge_core.SequentialScheduler(ptq_model)
-    scheduler_ptq.forward(True, [input_ptq])
+    # Test : une seule fois, sur le modèle FP32 et le modèle quantifié retenus (jamais pour choisir)
+    test_samples = load_dataset_list("test", keep_neg_ratio=EVAL_NEG_RATIO)
+    t_fp32 = evaluate_graph(sched_fp32, out_fp32, test_samples, BATCH_SIZE)
+    t_ptq = evaluate_graph(sched_ptq, out_ptq, test_samples, BATCH_SIZE, to_tensor=to_int8_tensor)
+    print(f"TEST FP32 AP50={t_fp32['ap']:.3f} | TEST PTQ AP50={t_ptq['ap']:.3f} "
+          f"P={t_ptq['precision']:.2f} R={t_ptq['recall']:.2f} | perte {t_fp32['ap'] - t_ptq['ap']:+.3f}")
 
-    output_node_ptq = ptq_model.get_ordered_outputs()[0][0]
-    output_tensor_ptq = np.asarray(output_node_ptq.get_operator().get_output(0))
+    raw_u8 = [cv2.imread(s[0], cv2.IMREAD_GRAYSCALE) for s in probe[:8]]
+    rel = Path(EXP_ID)
+    plot_batch(raw_u8, decode_predictions(ref_out[:8], confidence_threshold=EVAL_CONF_THR),
+               title=f"{EXP_ID} FP32", save_name=str(rel / "ptq_fp32.png"))
+    plot_batch(raw_u8, decode_predictions(ptq_out[:8], confidence_threshold=EVAL_CONF_THR),
+               title=f"{EXP_ID} PTQ int8", save_name=str(rel / "ptq_int8.png"))
 
-    ptq_predictions = decode_predictions(output_tensor_ptq, confidence_threshold=CONFIDENCE_THRESHOLD)
-    plot_batch(
-        image_batch,
-        ptq_predictions,
-        cols=4,
-        figsize=(14, 10),
-        title="Prédictions Modèle AIDGE Quantifié (PTQ)",
-        save_name="predictions_ptq.png",
-    )
+    # 5. Passage en BATCH 1, fusion @NNPA, export
+    one = [[1, 1, IMAGE_HEIGHT, IMAGE_WIDTH]]
+    ptq.forward_dims(dims=one, allow_data_dependency=True)
+    export_input = to_int8_tensor(probe_imgs[:1])
+    out_b1 = run_forward(ptq, export_input)
+    if out_b1.shape != (1, 5, GRID_H, GRID_W) or float(np.abs(out_b1 - ptq_out[:1]).max()) > 1e-4:
+        raise RuntimeError(f"passage en batch 1 incohérent : {out_b1.shape}, "
+                           f"écart {float(np.abs(out_b1 - ptq_out[:1]).max()):.2e}")
 
-    # 6. Fusion matérielle @NNPA et Export vers ColibryNPU (.nnpa + rapport mémoire/cycles/énergie)
-    input_np = quantized_batch[0][None, None, :, :]
-    input_aidge = aidge_core.Tensor(input_np)
-    input_aidge.to_dtype(aidge_core.dtype.int8)
+    base_record = {
+        "exp_id": EXP_ID, "arch": ARCH, "date": datetime.now().isoformat(timespec="seconds"),
+        "onnx": str(ONNX_BEST_PATH.relative_to(PROJECT_ROOT)),
+        "ptq": {"act": "int8", "weights": "int8", "bias": "int32", "clipping": CLIPPING,
+                "optimize_signs": OPTIMIZE_SIGNS, "calib_images": BATCH_SIZE * N_CALIB_BATCHES,
+                "calib_split": "train", "input_quant": "round(x_norm * 127) int8"},
+        "val_fp32": m_fp32, "val_ptq": m_ptq, "ap50_drop": drop, "output_error_probe16": out_err,
+        "test_fp32": t_fp32, "test_ptq": t_ptq,
+    }
+    if aidge_export_colibry is None:
+        base_record["status"] = "PTQ mesurée sur CPU ; export NON fait (aidge_export_colibry absent)"
+        with open(EXP_RESULTS_DIR / "quantization.json", "w", encoding="utf-8") as f:
+            json.dump(base_record, f, indent=2, ensure_ascii=False)
+        print("\nExport sauté : module aidge_export_colibry introuvable dans cet environnement Python.\n"
+              "Résultats PTQ écrits dans results/" + EXP_ID + "/quantization.json")
+        return
 
-    aidge_core.fuse_to_metaop(ptq_model, "@NNPA")
-    export_folder = aidge_export_colibry.export(
-        graph=ptq_model,
-        input_tensors=[input_aidge],
-        dtype="int8",
-    )
-    print(f"\nExport ColibryNPU (.nnpa) généré avec succès dans : {export_folder}")
+    # Référence pour la validation sur carte (compare_nnpa_output.py) : même entrée que celle embarquée
+    # dans le firmware, et la sortie Aidge correspondante (float, déquantifiée), ordre NCHW.
+    np.savez(EXP_RESULTS_DIR / "export_reference.npz",
+             input_int8=np.clip(np.round(probe_imgs[:1] * 127.0), -128, 127).astype(np.int8),
+             output_aidge=out_b1.astype(np.float32), image_path=np.array(probe[0][0]),
+             gt_boxes_xyxy=np.array(probe[0][1], dtype=np.float32).reshape(-1, 4))
+
+    aidge_core.fuse_to_metaop(ptq, "@NNPA")
+    export_folder = aidge_export_colibry.export(graph=ptq, input_tensors=[export_input], dtype="int8")
+    export_folder = Path(export_folder) if export_folder else Path.cwd() / "export_graph_int8_colibry"
+    print(f"Export généré : {export_folder}")
+
+    dest = EXP_MODEL_DIR / "colibry_export"
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(export_folder, dest)
+    hdr = read_export_header(dest)
+    expected = {"INPUT_0_IN_BATCH": 1, "INPUT_0_IN_HEIGHT": IMAGE_HEIGHT, "INPUT_0_IN_WIDTH": IMAGE_WIDTH,
+                "OUTPUT_0_OUT_BATCH": 1, "OUTPUT_0_NB_OUTPUTS": 5,
+                "OUTPUT_0_OUT_HEIGHT": GRID_H, "OUTPUT_0_OUT_WIDTH": GRID_W}
+    bad = {k: (hdr.get(k), v) for k, v in expected.items() if hdr.get(k) != v}
+    print("Header exporté :", "OK (batch 1, 15x20)" if not bad else f"INCOHÉRENT {bad}")
+    mem_file = dest / "stats" / "memory_info.txt"
+    bitstreams = sorted(dest.rglob("*.nnpa"))
+
+    record = {
+        **base_record,
+        "export_dir": str(dest.relative_to(PROJECT_ROOT)), "export_header": hdr, "header_ok": not bad,
+        "bitstream_bytes": {p.name: p.stat().st_size for p in bitstreams},
+        "memory_info": mem_file.read_text() if mem_file.is_file() else None,
+        "status": "simulé CPU (Aidge) — PAS encore exécuté sur la carte",
+    }
+    with open(EXP_RESULTS_DIR / "quantization.json", "w", encoding="utf-8") as f:
+        json.dump(record, f, indent=2, ensure_ascii=False)
+    print(f"Résumé : {(EXP_RESULTS_DIR / 'quantization.json').relative_to(PROJECT_ROOT)}")
+    if bad:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
-    run_ptq_and_export_colibry()
+    main()

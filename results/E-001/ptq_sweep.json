@@ -1,0 +1,85 @@
+{
+  "exp_id": "E-001",
+  "onnx": "models/E-001/v2_fp32_best.onnx",
+  "val_fp32": {
+    "ap": 0.15420989135938987,
+    "precision": 0.2955729166666667,
+    "recall": 0.25222222222222224,
+    "loss": 1.6286332424731687,
+    "n_images": 684
+  },
+  "configs": {
+    "A_max": {
+      "cfg": {
+        "clipping": "MAX",
+        "optimize_signs": false,
+        "fake_quantize": false
+      },
+      "val": {
+        "int8": {
+          "ap": 0.04126278367370483,
+          "precision": 0.15289982425307558,
+          "recall": 0.19333333333333333,
+          "loss": 2.1408704378024317,
+          "n_images": 684
+        }
+      }
+    },
+    "B_max_fakeq": {
+      "cfg": {
+        "clipping": "MAX",
+        "optimize_signs": false,
+        "fake_quantize": true
+      },
+      "error": "RuntimeError: missing or invalid registrar key: \"[int8, Default, [(16, 16), (1, 1), (120, 120), (160, 160)], any, Any, [], any, Any, [], any, Any, []], [float32, NCHW, [(16, 16), (1, 1), (122, 122), (162, 162)]]\" for registrable object N5Aidge16OperatorImpl_cpuINS_6Pad_OpEFvmRKSt6vectorImSaImEES6_S6_RKS2_IlSaIlEERKNS_11PaddingModeEPKvRKS2_IaSaIaEESF_PvEFvmS6_S6_S6_SA_SD_SJ_SF_SK_EEE\nDid you include/import the corresponding module?\nIf so, it is possible that the object is not yet supported.\n\nAvailable registrar keys are:\n    [float64, Any_1, [], any, Any, [], any, Any, [], any, Any, []], [float64, Any_1, []]\n    [float32, Any_1, [], any, Any, [], any, Any, [], any, Any, []], [float32, Any_1, []]\n    [float16, Any_1, [], any, Any, [], any, Any, [], any, Any, []], [float16, Any_1, []]\n    [int8, Any_1, [], any, Any, [], any, Any, [], any, Any, []], [int8, Any_1, []]\n    [int32, Any_1, [], any, Any, [], any, Any, [], any, Any, []], [int32, Any_1, []]"
+    },
+    "C_mse": {
+      "cfg": {
+        "clipping": "MSE",
+        "optimize_signs": false,
+        "fake_quantize": false
+      },
+      "val": {
+        "int8": {
+          "ap": 0.06934853545458329,
+          "precision": 0.19370229007633588,
+          "recall": 0.22555555555555556,
+          "loss": 1.8988801161041928,
+          "n_images": 684
+        }
+      }
+    },
+    "D_mse_signs": {
+      "cfg": {
+        "clipping": "MSE",
+        "optimize_signs": true,
+        "fake_quantize": false
+      },
+      "val": {
+        "int8": {
+          "ap": 0.06934853545458329,
+          "precision": 0.19370229007633588,
+          "recall": 0.22555555555555556,
+          "loss": 1.8988801161041928,
+          "n_images": 684
+        }
+      }
+    },
+    "E_max_signs": {
+      "cfg": {
+        "clipping": "MAX",
+        "optimize_signs": true,
+        "fake_quantize": false
+      },
+      "val": {
+        "int8": {
+          "ap": 0.04126278367370483,
+          "precision": 0.15289982425307558,
+          "recall": 0.19333333333333333,
+          "loss": 2.1408704378024317,
+          "n_images": 684
+        }
+      }
+    }
+  }
+}

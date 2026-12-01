@@ -128,9 +128,9 @@ int main()
         if ((inference_counter % PRINT_EVERY_N_INFERENCES) == 0) {
             printf("%lu inferences run\n", (unsigned long)inference_counter);
             {
-                const uint32_t output_size0 = 96000;
+                const uint32_t output_size0 = 1500;
                 const uint32_t output_print_size0 =
-                    output_size0 <= 10 ? output_size0 : 10;
+                    output_size0;
 
                 printf(
                     "Large output detected (%lu values). "

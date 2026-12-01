@@ -1,0 +1,43 @@
+{
+  "onnx": "/home/jean/Downloads/aidge-smart-video-sensors-training-v2/aidge-smart-video-sensors/models/E-004/v2_fp32_best.onnx",
+  "eval_neg_ratio": 1.0,
+  "conf_thr": 0.35,
+  "val": {
+    "ap": 0.29213716142130314,
+    "precision": 0.4186046511627907,
+    "recall": 0.36,
+    "best_f1": 0.393732970027248,
+    "best_f1_thr": 0.394619345664978,
+    "best_f1_precision": 0.5088028169014085,
+    "best_f1_recall": 0.3211111111111111,
+    "n_gt": 900,
+    "ap_legacy": 0.2894948228471019,
+    "ap_small": 0.08151894952363292,
+    "n_gt_small": 263,
+    "ap_medium": 0.2101649693766321,
+    "n_gt_medium": 294,
+    "ap_large": 0.5373768736168416,
+    "n_gt_large": 343,
+    "loss": 1.3316923868495094,
+    "n_images": 684
+  },
+  "test": {
+    "ap": 0.3030934520747508,
+    "precision": 0.417312661498708,
+    "recall": 0.36210762331838564,
+    "best_f1": 0.3961290322580645,
+    "best_f1_thr": 0.3744865357875824,
+    "best_f1_precision": 0.46656534954407297,
+    "best_f1_recall": 0.34417040358744394,
+    "n_gt": 892,
+    "ap_legacy": 0.30226063827359084,
+    "ap_small": 0.1008330501002716,
+    "n_gt_small": 254,
+    "ap_medium": 0.25110500816652204,
+    "n_gt_medium": 331,
+    "ap_large": 0.5508304741383097,
+    "n_gt_large": 307,
+    "loss": 1.3044686218896158,
+    "n_images": 693
+  }
+}

@@ -1,0 +1,384 @@
+%%{init: {'flowchart': { 'curve': 'monotoneY'}, 'fontFamily': 'Verdana' } }%%
+flowchart TB
+
+Producer_6("conv4_w_out0&nbsp;<sup><span title="name = conv4_w_out0
+quantization:
+  ptq:
+    precision = int8
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#6)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_13("conv7_b_out0&nbsp;<sup><span title="name = conv7_b_out0
+quantization:
+  ptq:
+    precision = int32
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#13)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_9("conv5_b_out0&nbsp;<sup><span title="name = conv5_b_out0
+quantization:
+  ptq:
+    precision = int32
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#9)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_14("conv8_w_out0&nbsp;<sup><span title="name = conv8_w_out0
+quantization:
+  ptq:
+    precision = int8
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#14)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_10("conv6_w_out0&nbsp;<sup><span title="name = conv6_w_out0
+quantization:
+  ptq:
+    precision = int8
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#10)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_18("det_head_w_out0&nbsp;<sup><span title="name = det_head_w_out0
+quantization:
+  ptq:
+    precision = int8
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#18)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_0("conv1_w_out0&nbsp;<sup><span title="name = conv1_w_out0
+quantization:
+  ptq:
+    precision = int8
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#0)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls_rootCls
+Quantizer_6("_0_Quantizer_0&nbsp;<sup><span title="name = _0_Quantizer_0
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#6)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_7("_1_Quantizer_1&nbsp;<sup><span title="name = _1_Quantizer_1
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#7)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_8("_2_Quantizer_2&nbsp;<sup><span title="name = _2_Quantizer_2
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#8)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_9("_3_Quantizer_3&nbsp;<sup><span title="name = _3_Quantizer_3
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#9)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_10("_4_Quantizer_4&nbsp;<sup><span title="name = _4_Quantizer_4
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#10)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_11("_5_Quantizer_5&nbsp;<sup><span title="name = _5_Quantizer_5
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#11)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_12("_6_Quantizer_6&nbsp;<sup><span title="name = _6_Quantizer_6
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#12)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_13("_7_Quantizer_7&nbsp;<sup><span title="name = _7_Quantizer_7
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#13)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_0("_8_Quantizer_8&nbsp;<sup><span title="name = _8_Quantizer_8
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#0)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_1("_9_Quantizer_9&nbsp;<sup><span title="name = _9_Quantizer_9
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#1)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_14("_10_Quantizer_10&nbsp;<sup><span title="name = _10_Quantizer_10
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#14)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_15("_11_Quantizer_11&nbsp;<sup><span title="name = _11_Quantizer_11
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#15)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_16("_12_Quantizer_12&nbsp;<sup><span title="name = _12_Quantizer_12
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#16)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_17("_13_Quantizer_13&nbsp;<sup><span title="name = _13_Quantizer_13
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#17)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_2("_14_Quantizer_14&nbsp;<sup><span title="name = _14_Quantizer_14
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#2)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_3("_15_Quantizer_15&nbsp;<sup><span title="name = _15_Quantizer_15
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#3)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_4("_16_Quantizer_16&nbsp;<sup><span title="name = _16_Quantizer_16
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#4)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_5("_17_Quantizer_17&nbsp;<sup><span title="name = _17_Quantizer_17
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#5)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Quantizer_18("_29_QConv_0_weights&nbsp;<sup><span title="name = _29_QConv_0_weights
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#18)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Producer_16("conv9_w_out0&nbsp;<sup><span title="name = conv9_w_out0
+quantization:
+  ptq:
+    precision = int8
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#16)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_15("conv8_b_out0&nbsp;<sup><span title="name = conv8_b_out0
+quantization:
+  ptq:
+    precision = int32
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#15)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_3("conv2_b_out0&nbsp;<sup><span title="name = conv2_b_out0
+quantization:
+  ptq:
+    precision = int32
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#3)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_12("conv7_w_out0&nbsp;<sup><span title="name = conv7_w_out0
+quantization:
+  ptq:
+    precision = int8
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#12)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_5("conv3_b_out0&nbsp;<sup><span title="name = conv3_b_out0
+quantization:
+  ptq:
+    precision = int32
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#5)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_7("conv4_b_out0&nbsp;<sup><span title="name = conv4_b_out0
+quantization:
+  ptq:
+    precision = int32
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#7)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_19("det_head_b_out0&nbsp;<sup><span title="name = det_head_b_out0
+quantization:
+  ptq:
+    precision = int32
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#19)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_17("conv9_b_out0&nbsp;<sup><span title="name = conv9_b_out0
+quantization:
+  ptq:
+    precision = int32
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#17)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_2("conv2_w_out0&nbsp;<sup><span title="name = conv2_w_out0
+quantization:
+  ptq:
+    precision = int8
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#2)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_1("conv1_b_out0&nbsp;<sup><span title="name = conv1_b_out0
+quantization:
+  ptq:
+    precision = int32
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#1)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_4("conv3_w_out0&nbsp;<sup><span title="name = conv3_w_out0
+quantization:
+  ptq:
+    precision = int8
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#4)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_8("conv5_w_out0&nbsp;<sup><span title="name = conv5_w_out0
+quantization:
+  ptq:
+    precision = int8
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#8)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Producer_11("conv6_b_out0&nbsp;<sup><span title="name = conv6_b_out0
+quantization:
+  ptq:
+    precision = int32
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Producer#11)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::producerCls
+Quantizer_19("_29_QConv_0_biases&nbsp;<sup><span title="name = _29_QConv_0_biases
+quantization:
+  ptq:
+    isProducerQuantizer = 0
+    
+  
+" style="cursor: pointer; font-weight: bold; color: blue">[2]</span></sup><br/><sub><em>(Quantizer#19)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Dequantizer_0("_30_Dequantizer_0<br/><sub><em>(Dequantizer#0)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+PadConvAct_5("_25_PadConvAct_5<br/><sub><em>(PadConvAct#5)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+PadConvAct_2("_22_PadConvAct_2<br/><sub><em>(PadConvAct#2)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+PadConvAct_3("_23_PadConvAct_3<br/><sub><em>(PadConvAct#3)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+PadConvAct_8("_28_PadConvAct_8<br/><sub><em>(PadConvAct#8)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+QConv_0("_29_QConv_0<br/><sub><em>(QConv#0)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+PadConvAct_6("_26_PadConvAct_6<br/><sub><em>(PadConvAct#6)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+PadConvAct_0("_20_PadConvAct_0<br/><sub><em>(PadConvAct#0)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+PadConvAct_7("_27_PadConvAct_7<br/><sub><em>(PadConvAct#7)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+PadConvAct_1("_21_PadConvAct_1<br/><sub><em>(PadConvAct#1)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+PadConvAct_4("_24_PadConvAct_4<br/><sub><em>(PadConvAct#4)</em></sub>" backend: <span style='color:white; background-color: purple'>export_colibry</span>):::metaCls
+Producer_6-->|"0 [64, 64, 3, 3] float32 NCHW cpu<br/>&darr;<br/>0"|Quantizer_6
+Producer_13-->|"0 [64] float32 cpu<br/>&darr;<br/>0"|Quantizer_13
+Producer_9-->|"0 [64] float32 cpu<br/>&darr;<br/>0"|Quantizer_9
+Producer_14-->|"0 [64, 64, 3, 3] float32 NCHW cpu<br/>&darr;<br/>0"|Quantizer_14
+Producer_10-->|"0 [64, 64, 3, 3] float32 NCHW cpu<br/>&darr;<br/>0"|Quantizer_10
+Producer_18-->|"0 [5, 64, 1, 1] float32 NCHW cpu<br/>&darr;<br/>0"|Quantizer_18
+Producer_0-->|"0 [16, 1, 3, 3] float32 NCHW cpu<br/>&darr;<br/>0"|Quantizer_0
+Quantizer_6-->|"0 [64, 64, 3, 3] int8 NCHW cpu<br/>&darr;<br/>4"|PadConvAct_3
+Quantizer_7-->|"0 [64] int32 cpu<br/>&darr;<br/>5"|PadConvAct_3
+Quantizer_8-->|"0 [64, 64, 3, 3] int8 NCHW cpu<br/>&darr;<br/>4"|PadConvAct_4
+Quantizer_9-->|"0 [64] int32 cpu<br/>&darr;<br/>5"|PadConvAct_4
+Quantizer_10-->|"0 [64, 64, 3, 3] int8 NCHW cpu<br/>&darr;<br/>4"|PadConvAct_5
+Quantizer_11-->|"0 [64] int32 cpu<br/>&darr;<br/>5"|PadConvAct_5
+Quantizer_12-->|"0 [64, 64, 3, 3] int8 NCHW cpu<br/>&darr;<br/>4"|PadConvAct_6
+Quantizer_13-->|"0 [64] int32 cpu<br/>&darr;<br/>5"|PadConvAct_6
+Quantizer_0-->|"0 [16, 1, 3, 3] int8 NCHW cpu<br/>&darr;<br/>4"|PadConvAct_0
+Quantizer_1-->|"0 [16] int32 cpu<br/>&darr;<br/>5"|PadConvAct_0
+Quantizer_14-->|"0 [64, 64, 3, 3] int8 NCHW cpu<br/>&darr;<br/>4"|PadConvAct_7
+Quantizer_15-->|"0 [64] int32 cpu<br/>&darr;<br/>5"|PadConvAct_7
+Quantizer_16-->|"0 [64, 64, 3, 3] int8 NCHW cpu<br/>&darr;<br/>4"|PadConvAct_8
+Quantizer_17-->|"0 [64] int32 cpu<br/>&darr;<br/>5"|PadConvAct_8
+Quantizer_2-->|"0 [32, 16, 3, 3] int8 NCHW cpu<br/>&darr;<br/>4"|PadConvAct_1
+Quantizer_3-->|"0 [32] int32 cpu<br/>&darr;<br/>5"|PadConvAct_1
+Quantizer_4-->|"0 [64, 32, 3, 3] int8 NCHW cpu<br/>&darr;<br/>4"|PadConvAct_2
+Quantizer_5-->|"0 [64] int32 cpu<br/>&darr;<br/>5"|PadConvAct_2
+Quantizer_18-->|"0 [5, 64, 1, 1] int8 NCHW cpu<br/>&darr;<br/>1"|QConv_0
+Producer_16-->|"0 [64, 64, 3, 3] float32 NCHW cpu<br/>&darr;<br/>0"|Quantizer_16
+Producer_15-->|"0 [64] float32 cpu<br/>&darr;<br/>0"|Quantizer_15
+Producer_3-->|"0 [32] float32 cpu<br/>&darr;<br/>0"|Quantizer_3
+Producer_12-->|"0 [64, 64, 3, 3] float32 NCHW cpu<br/>&darr;<br/>0"|Quantizer_12
+Producer_5-->|"0 [64] float32 cpu<br/>&darr;<br/>0"|Quantizer_5
+Producer_7-->|"0 [64] float32 cpu<br/>&darr;<br/>0"|Quantizer_7
+Producer_19-->|"0 [5] float32 cpu<br/>&darr;<br/>0"|Quantizer_19
+Producer_17-->|"0 [64] float32 cpu<br/>&darr;<br/>0"|Quantizer_17
+Producer_2-->|"0 [32, 16, 3, 3] float32 NCHW cpu<br/>&darr;<br/>0"|Quantizer_2
+Producer_1-->|"0 [16] float32 cpu<br/>&darr;<br/>0"|Quantizer_1
+Producer_4-->|"0 [64, 32, 3, 3] float32 NCHW cpu<br/>&darr;<br/>0"|Quantizer_4
+Producer_8-->|"0 [64, 64, 3, 3] float32 NCHW cpu<br/>&darr;<br/>0"|Quantizer_8
+Producer_11-->|"0 [64] float32 cpu<br/>&darr;<br/>0"|Quantizer_11
+Quantizer_19-->|"0 [5] int32 cpu<br/>&darr;<br/>2"|QConv_0
+PadConvAct_5-->|"0 [1, 64, 15, 20] int8 NCHW cpu<br/>&darr;<br/>0"|PadConvAct_6
+PadConvAct_2-->|"0 [1, 64, 15, 20] int8 NCHW cpu<br/>&darr;<br/>0"|PadConvAct_3
+PadConvAct_3-->|"0 [1, 64, 15, 20] int8 NCHW cpu<br/>&darr;<br/>0"|PadConvAct_4
+PadConvAct_8-->|"0 [1, 64, 15, 20] int8 NCHW cpu<br/>&darr;<br/>0"|QConv_0
+QConv_0-->|"0 [1, 5, 15, 20] int8 NCHW cpu<br/>&darr;<br/>0"|Dequantizer_0
+PadConvAct_6-->|"0 [1, 64, 15, 20] int8 NCHW cpu<br/>&darr;<br/>0"|PadConvAct_7
+PadConvAct_0-->|"0 [1, 16, 60, 80] int8 NCHW cpu<br/>&darr;<br/>0"|PadConvAct_1
+PadConvAct_7-->|"0 [1, 64, 15, 20] int8 NCHW cpu<br/>&darr;<br/>0"|PadConvAct_8
+PadConvAct_1-->|"0 [1, 32, 30, 40] int8 NCHW cpu<br/>&darr;<br/>0"|PadConvAct_2
+PadConvAct_4-->|"0 [1, 64, 15, 20] int8 NCHW cpu<br/>&darr;<br/>0"|PadConvAct_5
+input0((in#0)):::inputCls--->|" [1, 1, 120, 160] int8<br/>&darr;<br/>0"|PadConvAct_0
+input1((in#1)):::inputCls-.->|"&darr;<br/>1"|PadConvAct_0
+input2((in#2)):::inputCls-.->|"&darr;<br/>2"|PadConvAct_0
+input3((in#3)):::inputCls-.->|"&darr;<br/>3"|PadConvAct_0
+input4((in#4)):::inputCls-.->|"&darr;<br/>1"|PadConvAct_1
+input5((in#5)):::inputCls-.->|"&darr;<br/>2"|PadConvAct_1
+input6((in#6)):::inputCls-.->|"&darr;<br/>3"|PadConvAct_1
+input7((in#7)):::inputCls-.->|"&darr;<br/>1"|PadConvAct_2
+input8((in#8)):::inputCls-.->|"&darr;<br/>2"|PadConvAct_2
+input9((in#9)):::inputCls-.->|"&darr;<br/>3"|PadConvAct_2
+input10((in#10)):::inputCls-.->|"&darr;<br/>1"|PadConvAct_3
+input11((in#11)):::inputCls-.->|"&darr;<br/>2"|PadConvAct_3
+input12((in#12)):::inputCls-.->|"&darr;<br/>3"|PadConvAct_3
+input13((in#13)):::inputCls-.->|"&darr;<br/>1"|PadConvAct_4
+input14((in#14)):::inputCls-.->|"&darr;<br/>2"|PadConvAct_4
+input15((in#15)):::inputCls-.->|"&darr;<br/>3"|PadConvAct_4
+input16((in#16)):::inputCls-.->|"&darr;<br/>1"|PadConvAct_5
+input17((in#17)):::inputCls-.->|"&darr;<br/>2"|PadConvAct_5
+input18((in#18)):::inputCls-.->|"&darr;<br/>3"|PadConvAct_5
+input19((in#19)):::inputCls-.->|"&darr;<br/>1"|PadConvAct_6
+input20((in#20)):::inputCls-.->|"&darr;<br/>2"|PadConvAct_6
+input21((in#21)):::inputCls-.->|"&darr;<br/>3"|PadConvAct_6
+input22((in#22)):::inputCls-.->|"&darr;<br/>1"|PadConvAct_7
+input23((in#23)):::inputCls-.->|"&darr;<br/>2"|PadConvAct_7
+input24((in#24)):::inputCls-.->|"&darr;<br/>3"|PadConvAct_7
+input25((in#25)):::inputCls-.->|"&darr;<br/>1"|PadConvAct_8
+input26((in#26)):::inputCls-.->|"&darr;<br/>2"|PadConvAct_8
+input27((in#27)):::inputCls-.->|"&darr;<br/>3"|PadConvAct_8
+Dequantizer_0--->|"0 [1, 5, 15, 20] float32 NCHW<br/>&darr;"|output0((out#0)):::outputCls
+classDef inputCls fill:#afa
+classDef outputCls fill:#ffa
+classDef externalCls fill:#ccc
+classDef producerCls fill:#ccf
+classDef genericCls fill:#f9f9ff,stroke-width:1px,stroke-dasharray: 5 5
+classDef metaCls stroke-width:5px
+classDef rootCls stroke:#f00
+classDef producerCls_rootCls stroke:#f00,fill:#ccf
+classDef genericCls_rootCls stroke:#f00,fill:#f9f9ff,stroke-width:1px,stroke-dasharray: 5 5
+classDef metaCls_rootCls stroke:#f00,stroke-width:5px
+

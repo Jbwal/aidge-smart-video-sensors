@@ -1,0 +1,48 @@
+#ifndef _0__NNPA_0_LAYER_H
+#define _0__NNPA_0_LAYER_H
+
+#include "kernels/nnpa.hpp"
+
+
+
+// INPUT CONF
+#define _0__NNPA_0_INPUT_0_IN_BATCH 1
+#define _0__NNPA_0_INPUT_0_NB_CHANNELS 1
+#define _0__NNPA_0_INPUT_0_IN_HEIGHT 120
+#define _0__NNPA_0_INPUT_0_IN_WIDTH 160
+
+// OUTPUT CONF
+#define _0__NNPA_0_OUTPUT_0_NB_OUTPUTS 5
+#define _0__NNPA_0_OUTPUT_0_OUT_HEIGHT 15
+#define _0__NNPA_0_OUTPUT_0_OUT_WIDTH 20
+#define _0__NNPA_0_OUTPUT_0_OUT_BATCH 1
+
+// MEMINFO CONF
+
+
+#define _0__NNPA_0_INPUT_0_MEM_SIZE 19200
+#define _0__NNPA_0_INPUT_0_MEM_OFFSET 0
+#define _0__NNPA_0_INPUT_0_MEM_STRIDE 19200
+#define _0__NNPA_0_INPUT_0_MEM_LENGTH 1
+#define _0__NNPA_0_INPUT_0_MEM_CONT_SIZE 19200
+#define _0__NNPA_0_INPUT_0_MEM_CONT_OFFSET 0
+#define _0__NNPA_0_INPUT_0_MEM_WRAP_OFFSET 0
+#define _0__NNPA_0_INPUT_0_MEM_WRAP_SIZE 0
+
+#define _0__NNPA_0_OUTPUT_0_MEM_SIZE 6000
+#define _0__NNPA_0_OUTPUT_0_MEM_OFFSET 0
+#define _0__NNPA_0_OUTPUT_0_MEM_STRIDE 6000
+#define _0__NNPA_0_OUTPUT_0_MEM_LENGTH 1
+#define _0__NNPA_0_OUTPUT_0_MEM_CONT_OFFSET 0
+#define _0__NNPA_0_OUTPUT_0_MEM_CONT_SIZE 0
+#define _0__NNPA_0_OUTPUT_0_MEM_WRAP_OFFSET 0
+#define _0__NNPA_0_OUTPUT_0_MEM_WRAP_SIZE 0
+
+
+
+nnpa_ctx _0__NNPA_0(
+    /* input size */ 1*1*120*160,
+    /* output size */ 1*5*15*20
+);
+
+#endif /* _0__NNPA_0_LAYER_H */

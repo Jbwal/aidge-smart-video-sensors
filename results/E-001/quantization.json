@@ -1,0 +1,85 @@
+{
+  "exp_id": "E-001",
+  "arch": "v2",
+  "date": "2026-11-26T17:12:35",
+  "onnx": "models/E-001/v2_fp32_best.onnx",
+  "ptq": {
+    "act": "int8",
+    "weights": "int8",
+    "bias": "int32",
+    "clipping": "SIGMA5",
+    "optimize_signs": false,
+    "calib_images": 160,
+    "calib_split": "train",
+    "input_quant": "round(x_norm * 127) int8"
+  },
+  "val_fp32": {
+    "ap": 0.15420989135938987,
+    "precision": 0.2955729166666667,
+    "recall": 0.25222222222222224,
+    "loss": 1.6286332424731687,
+    "n_images": 684
+  },
+  "val_ptq": {
+    "ap": 0.15719522955222104,
+    "precision": 0.2994652406417112,
+    "recall": 0.24888888888888888,
+    "loss": 1.6358777313146948,
+    "n_images": 684
+  },
+  "ap50_drop": -0.0029853381928311717,
+  "output_error_probe16": {
+    "max_abs": 0.46376752853393555,
+    "mean_abs": 0.059664856642484665,
+    "rel_to_fp32_std": 0.02238055160868061,
+    "logit_mean_abs": 0.048943761736154556,
+    "ltrb_mean_abs_stride_units": 0.062345124781131744
+  },
+  "test_fp32": {
+    "ap": 0.1461495338241257,
+    "precision": 0.2875,
+    "recall": 0.2320627802690583,
+    "loss": 1.617249062708385,
+    "n_images": 693
+  },
+  "test_ptq": {
+    "ap": 0.15281076917157096,
+    "precision": 0.2902777777777778,
+    "recall": 0.23430493273542602,
+    "loss": 1.6261108979846675,
+    "n_images": 693
+  },
+  "export_dir": "models/E-001/colibry_export",
+  "export_header": {
+    "INPUT_0_IN_BATCH": 1,
+    "INPUT_0_NB_CHANNELS": 1,
+    "INPUT_0_IN_HEIGHT": 120,
+    "INPUT_0_IN_WIDTH": 160,
+    "OUTPUT_0_NB_OUTPUTS": 5,
+    "OUTPUT_0_OUT_HEIGHT": 15,
+    "OUTPUT_0_OUT_WIDTH": 20,
+    "OUTPUT_0_OUT_BATCH": 1,
+    "INPUT_0_MEM_SIZE": 19200,
+    "INPUT_0_MEM_OFFSET": 0,
+    "INPUT_0_MEM_STRIDE": 19200,
+    "INPUT_0_MEM_LENGTH": 1,
+    "INPUT_0_MEM_CONT_SIZE": 19200,
+    "INPUT_0_MEM_CONT_OFFSET": 0,
+    "INPUT_0_MEM_WRAP_OFFSET": 0,
+    "INPUT_0_MEM_WRAP_SIZE": 0,
+    "OUTPUT_0_MEM_SIZE": 6000,
+    "OUTPUT_0_MEM_OFFSET": 0,
+    "OUTPUT_0_MEM_STRIDE": 6000,
+    "OUTPUT_0_MEM_LENGTH": 1,
+    "OUTPUT_0_MEM_CONT_OFFSET": 0,
+    "OUTPUT_0_MEM_CONT_SIZE": 0,
+    "OUTPUT_0_MEM_WRAP_OFFSET": 0,
+    "OUTPUT_0_MEM_WRAP_SIZE": 0
+  },
+  "header_ok": true,
+  "bitstream_bytes": {
+    "aidge_model_bitstream.nnpa": 246672
+  },
+  "memory_info": "_0_@NNPA_0:\n  0 0 (0x00000000U) -> 6000 (0x00001770U) [6000] @ 0 [MEM_0] @ 0\n\n",
+  "status": "simulé CPU (Aidge) — PAS encore exécuté sur la carte"
+}
