@@ -18,6 +18,7 @@ Ce que le script produit :
   - les détections décodées des deux côtés et leur concordance.
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -68,9 +69,32 @@ def iou(a, b):
     return inter / (a[2] * a[3] + b[2] * b[3] - inter + 1e-9)
 
 
+def check_firmware_input(ref):
+    """L'image compilée dans le firmware doit être exactement celle de la référence Aidge."""
+    hdr = PROJECT_ROOT / "models" / EXP_ID / "colibry_export" / "data" / "_0__NNPA_0_input_0.h"
+    if not hdr.is_file() or "input_int8" not in ref.files:
+        print(f"(contrôle de l'image embarquée impossible : {hdr.name} introuvable)")
+        return
+    body = hdr.read_text()
+    body = body[body.index("{") + 1:body.rindex("}")]
+    vals = np.array([int(v) for v in re.findall(r"-?\d+", body)], dtype=np.int64)
+    exp = ref["input_int8"].astype(np.int64).ravel()
+    if vals.size != exp.size or not np.array_equal(vals, exp):
+        raise SystemExit("L'image du firmware (data/_0__NNPA_0_input_0.h) ne correspond pas à "
+                         "export_reference.npz : ré-exportez, recompilez et reprogrammez avant de comparer.")
+    print("Image embarquée dans le firmware = image de référence : OK")
+
+
 def main(log_path):
-    ref_file = EXP_RESULTS_DIR / "export_reference.npz"
+    # export_reference.npz (export Aidge local) ou platform_reference.npz (REF=platform_reference.npz)
+    ref_file = EXP_RESULTS_DIR / os.environ.get("REF", "export_reference.npz")
+    if not ref_file.is_file():
+        raise SystemExit(f"{ref_file.relative_to(PROJECT_ROOT)} absent : relancez d'abord\n"
+                         f"  EXP_ID={EXP_ID} ARCH=<arch> python src/quantize_export_colibry.py\n"
+                         f"puis recompilez et reprogrammez le firmware de models/{EXP_ID}/colibry_export "
+                         f"(l'image embarquée doit être celle de la référence).")
     ref = np.load(ref_file)
+    check_firmware_input(ref)
     out_ref = ref["output_aidge"].astype(np.float64)                     # [1,5,GH,GW]
     raw = parse_uart(log_path)
 

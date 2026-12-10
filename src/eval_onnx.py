@@ -19,12 +19,11 @@ import aidge_onnx
 from config import IMAGE_HEIGHT, IMAGE_WIDTH, ONNX_BEST_PATH, EXP_RESULTS_DIR, EXP_ID, PROJECT_ROOT
 from dataset import load_dataset_list, build_batch_arrays
 from det_targets import compute_loss_and_grad
-from utils import decode_predictions, evaluate_detections
+from utils import decode_predictions
+from det_metrics import full_metrics, format_metrics, EVAL_CONF_THR
 
 EVAL_NEG_RATIO = 1.0     # toutes les images sans personne (précision honnête)
-EVAL_CONF_THR = 0.35
 EVAL_BATCH = 16
-SIZE_BUCKETS = {"small": (0, 30), "medium": (30, 60), "large": (60, 1e9)}   # hauteur en px (image 120 px)
 
 
 def evaluate_graph(scheduler, output_node, samples, batch_size, box_weight=2.0, conf_thr=EVAL_CONF_THR,
@@ -33,7 +32,7 @@ def evaluate_graph(scheduler, output_node, samples, batch_size, box_weight=2.0, 
     Perte + AP50 / précision / rappel sur TOUTES les images (dernier batch complété puis tronqué).
     to_tensor : images normalisées [-1,1] float32 -> Tensor d'entrée (ex. quantification int8 pour la PTQ).
     """
-    losses, dets_all, gts_all, ign_all = [], [], [], []
+    losses, dets_all = [], []
     for s in range(0, len(samples), batch_size):
         chunk = samples[s:s + batch_size]
         n = len(chunk)
@@ -45,19 +44,8 @@ def evaluate_graph(scheduler, output_node, samples, batch_size, box_weight=2.0, 
         loss, _, _, _ = compute_loss_and_grad(pred, tgt_np[:n], box_weight)
         losses.append(loss * n)
         dets_all += decode_predictions(pred, confidence_threshold=0.05, max_detections=30)
-        gts_all += [[[b[0], b[1], b[2] - b[0], b[3] - b[1]] for b in smp[1]] for smp in chunk]
-        ign_all += [[[b[0], b[1], b[2] - b[0], b[3] - b[1]] for b in smp[2]] for smp in chunk]
-    # Métrique principale : zones ignorées respectées (foules, personnes < 8x14 px)
-    m = evaluate_detections(dets_all, gts_all, iou_thr=0.5, pr_score_thr=conf_thr, ign_all=ign_all)
-    # Ancien calcul (sans zones ignorées), pour la continuité avec E-001 / E-002
-    m["ap_legacy"] = evaluate_detections(dets_all, gts_all, iou_thr=0.5, pr_score_thr=conf_thr)["ap"]
-    # Par hauteur de personne (px en 160x120) ; le scénario file indienne est surtout dans "large"
-    for name, rng in SIZE_BUCKETS.items():
-        mb = evaluate_detections(dets_all, gts_all, iou_thr=0.5, pr_score_thr=conf_thr, ign_all=ign_all,
-                                 h_range=rng)
-        m[f"ap_{name}"], m[f"n_gt_{name}"] = mb["ap"], mb["n_gt"]
+    m = full_metrics(dets_all, samples, conf_thr)
     m["loss"] = float(sum(losses) / max(1, len(samples)))
-    m["n_images"] = len(samples)
     return {k: (float(v) if isinstance(v, (np.floating, np.integer)) else v) for k, v in m.items()
             if isinstance(v, (int, float, np.floating, np.integer))}
 
@@ -86,13 +74,7 @@ if __name__ == "__main__":
     for split in splits:
         m = evaluate_onnx(path, split)
         out[split] = m
-        print(f"{split:<5} ({m['n_images']} images) : AP50={m['ap']:.3f} (ancien calcul {m['ap_legacy']:.3f}) "
-              f"P@{EVAL_CONF_THR}={m['precision']:.2f} R@{EVAL_CONF_THR}={m['recall']:.2f}")
-        print(f"      par taille : <30 px AP50={m['ap_small']:.3f} (n={m['n_gt_small']}) | "
-              f"30-60 px AP50={m['ap_medium']:.3f} (n={m['n_gt_medium']}) | "
-              f">=60 px AP50={m['ap_large']:.3f} (n={m['n_gt_large']})")
-        print(f"      meilleur F1={m['best_f1']:.2f} au seuil {m['best_f1_thr']:.2f} "
-              f"(P={m['best_f1_precision']:.2f} R={m['best_f1_recall']:.2f})")
+        print(format_metrics(split, m))
     if len(sys.argv) <= 1:
         EXP_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
         dest = EXP_RESULTS_DIR / "eval_onnx.json"
