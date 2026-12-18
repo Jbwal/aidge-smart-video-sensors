@@ -4,6 +4,7 @@ import shutil
 from pathlib import Path
 import cv2
 import numpy as np
+from ultralytics import YOLO
 
 
 def simulate_low_power_sensor(gray_160x120: np.ndarray, add_noise: bool = True) -> np.ndarray:
@@ -43,17 +44,23 @@ def sanitize_name(name: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]", "_", name)
 
 
+
+
 def process_video_to_qqvga(
     video_path: Path,
-    output_dir: Path,
+    img_output_dir: Path,
+    lbl_output_dir: Path,
+    model: YOLO,
     target_fps: float = 2.0,
     simulate_sensor: bool = True,
-) -> int:
-    """Extrait les frames d'une vidéo en QQVGA niveaux de gris et retourne le nombre d'images sauvées."""
+    conf_thres: float = 0.35,
+    min_box_px: int = 8,
+) -> tuple[int, int]:
+    """Génère les images QQVGA et les pré-annotations YOLO depuis la frame HD 4:3."""
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         print(f"[ERREUR] Impossible d'ouvrir la vidéo : {video_path.name}")
-        return 0
+        return 0, 0
 
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     frame_interval = max(1, int(round(src_fps / target_fps)))
@@ -61,6 +68,7 @@ def process_video_to_qqvga(
 
     frame_idx = 0
     saved_idx = 0
+    total_boxes = 0
 
     while True:
         ret, frame = cap.read()
@@ -68,21 +76,46 @@ def process_video_to_qqvga(
             break
 
         if frame_idx % frame_interval == 0:
-            cropped = center_crop_4_3(frame)
-            gray = cv2.cvtColor(cropped, cv2.COLOR_BGR2GRAY)
+            # 1. Recadrage 4:3 en HD (avant gris et downscaling)
+            cropped_hd = center_crop_4_3(frame)
+
+            # 2. Détection de la classe 0 ("person" dans COCO) sur l'image couleur HD
+            results = model.predict(
+                source=cropped_hd,
+                classes=[0],
+                conf=conf_thres,
+                verbose=False,
+            )
+
+            label_lines = []
+            for xywhn in results[0].boxes.xywhn.cpu().numpy():
+                xc, yc, w, h = [float(np.clip(v, 0.0, 1.0)) for v in xywhn]
+
+                # Filtrer les boîtes trop petites pour être exploitables en 160x120
+                if (w * 160) < min_box_px or (h * 120) < min_box_px:
+                    continue
+
+                label_lines.append(f"0 {xc:.6f} {yc:.6f} {w:.6f} {h:.6f}")
+
+            # 3. Conversion en gris et réduction QQVGA 160x120
+            gray = cv2.cvtColor(cropped_hd, cv2.COLOR_BGR2GRAY)
             qqvga = cv2.resize(gray, (160, 120), interpolation=cv2.INTER_AREA)
 
             if simulate_sensor:
                 qqvga = simulate_low_power_sensor(qqvga, add_noise=True)
 
-            filename = output_dir / f"{clean_stem}_{saved_idx:05d}.png"
-            cv2.imwrite(str(filename), qqvga)
+            # 4. Sauvegarde miroir PNG + TXT (TXT vide si 0 personne)
+            stem = f"{clean_stem}_{saved_idx:05d}"
+            cv2.imwrite(str(img_output_dir / f"{stem}.png"), qqvga)
+            (lbl_output_dir / f"{stem}.txt").write_text("\n".join(label_lines), encoding="utf-8")
+
+            total_boxes += len(label_lines)
             saved_idx += 1
 
         frame_idx += 1
 
     cap.release()
-    return saved_idx
+    return saved_idx, total_boxes
 
 
 def build_qqvga_dataset(
@@ -94,6 +127,7 @@ def build_qqvga_dataset(
     simulate_sensor: bool = True,
     clean_existing: bool = True,
     seed: int = 42,
+    model_weights: str = "yolov8m.pt",
 ):
     valid_exts = {".mp4", ".avi", ".mov", ".mkv"}
     videos = sorted([
@@ -105,7 +139,11 @@ def build_qqvga_dataset(
         print(f"Aucune vidéo trouvée dans {raw_videos_dir}")
         return
 
-    # 1. Nettoyage de l'ancien dossier dataset pour éviter les doublons
+    # 1. Chargement UNIQUE du modèle YOLO (avant la boucle sur les vidéos)
+    print(f"Chargement du modèle {model_weights}...")
+    model = YOLO(model_weights)
+
+    # 2. Nettoyage éventuel de l'ancien dossier dataset
     if clean_existing and dataset_dir.exists():
         shutil.rmtree(dataset_dir)
 
@@ -113,14 +151,13 @@ def build_qqvga_dataset(
         (dataset_dir / "images" / split).mkdir(parents=True, exist_ok=True)
         (dataset_dir / "labels" / split).mkdir(parents=True, exist_ok=True)
 
-    # 2. Répartition par vidéo entière (jamais frame par frame)
+    # 3. Répartition par vidéo entière
     random.seed(seed)
     random.shuffle(videos)
 
     total_videos = len(videos)
     if total_videos < 3:
-        print(f"[ATTENTION] Seulement {total_videos} vidéo(s) trouvée(s) : tout est placé dans 'train'.")
-        print("Filmez au moins 2 autres courtes vidéos dans un lieu/éclairage différent pour 'val' et 'test'.")
+        print(f"[ATTENTION] Seulement {total_videos} vidéo(s) : tout va dans 'train'.")
         splits = {"train": videos, "val": [], "test": []}
     else:
         n_test = max(1, int(round(total_videos * test_ratio)))
@@ -134,25 +171,31 @@ def build_qqvga_dataset(
             "train": videos[n_test + n_val:],
         }
 
-    # 3. Extraction et bilan
+    # 4. Extraction + pré-annotation
     print(f"Traitement de {total_videos} vidéos vers {dataset_dir.resolve()} :\n")
     for split_name in ("train", "val", "test"):
         split_videos = splits[split_name]
         total_frames = 0
+        total_boxes = 0
+
         out_img_dir = dataset_dir / "images" / split_name
+        out_lbl_dir = dataset_dir / "labels" / split_name  # <- créé ici
 
         for video in split_videos:
-            count = process_video_to_qqvga(
+            # <- on passe out_img_dir, out_lbl_dir et model à la fonction
+            count, n_boxes = process_video_to_qqvga(
                 video_path=video,
-                output_dir=out_img_dir,
+                img_output_dir=out_img_dir,
+                lbl_output_dir=out_lbl_dir,
+                model=model,
                 target_fps=target_fps,
                 simulate_sensor=simulate_sensor,
             )
             total_frames += count
-            print(f"  [{split_name.upper():5}] {video.name} -> {count} frames")
+            total_boxes += n_boxes
+            print(f"  [{split_name.upper():5}] {video.name} -> {count} frames, {n_boxes} boîtes")
 
-        print(f"=> Total {split_name} : {len(split_videos)} vidéo(s), {total_frames} images\n")
-
+        print(f"=> Total {split_name} : {len(split_videos)} vidéo(s), {total_frames} images, {total_boxes} boîtes\n")
 
 if __name__ == "__main__":
 # 1. Localise automatiquement la racine du projet par rapport à l'emplacement du script
