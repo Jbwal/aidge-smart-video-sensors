@@ -19,6 +19,13 @@ def full_metrics(dets_all, samples, conf_thr=EVAL_CONF_THR):
         mb = evaluate_detections(dets_all, gts_all, iou_thr=0.5, pr_score_thr=conf_thr, ign_all=ign_all,
                                  h_range=rng)
         m[f"ap_{name}"], m[f"n_gt_{name}"] = mb["ap"], mb["n_gt"]
+    # Fausses détections par image vide (ni personne, ni zone ignorée) : le symptôme vu sur la carte
+    empty = [k for k, smp in enumerate(samples) if not smp[1] and not smp[2]]
+    m["n_empty"] = len(empty)
+    for name, thr in (("fp_empty", conf_thr), ("fp_empty_f1thr", m["best_f1_thr"])):
+        n_fp = sum(1 for k in empty for d in dets_all[k] if d[4] >= thr)
+        m[name] = n_fp / max(1, len(empty))
+    m["empty_with_fp"] = sum(1 for k in empty if any(d[4] >= conf_thr for d in dets_all[k])) / max(1, len(empty))
     m["n_images"] = len(samples)
     return m
 
@@ -30,4 +37,7 @@ def format_metrics(split, m):
             f"30-60 px AP50={m['ap_medium']:.3f} (n={m['n_gt_medium']}) | "
             f">=60 px AP50={m['ap_large']:.3f} (n={m['n_gt_large']})\n"
             f"      meilleur F1={m['best_f1']:.2f} au seuil {m['best_f1_thr']:.2f} "
-            f"(P={m['best_f1_precision']:.2f} R={m['best_f1_recall']:.2f})")
+            f"(P={m['best_f1_precision']:.2f} R={m['best_f1_recall']:.2f})\n"
+            f"      images vides ({m['n_empty']}) : {m['fp_empty']:.2f} fausse(s) détection(s) par image au seuil "
+            f"{EVAL_CONF_THR}, {m['empty_with_fp']:.0%} des images vides en ont au moins une ; "
+            f"{m['fp_empty_f1thr']:.2f} par image au seuil du meilleur F1")

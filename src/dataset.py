@@ -17,7 +17,8 @@ def load_dataset_list(split, keep_neg_ratio=1.0, seed=42):
     Retourne [(chemin_image, boxes_pos, boxes_ignore)], boîtes en pixels xyxy.
     keep_neg_ratio : nb d'images sans personne gardées, relatif au nb d'images avec personnes.
       - entraînement : 0.25 (comme avant) ;
-      - validation / test : 1.0 = toutes, pour une précision honnête (faux positifs sur images vides).
+      - validation / test : 1.0 = autant d'images vides que d'images avec personnes ;
+      - None : toutes les images vides du split (sources d'images vides, ex. LASIESTA).
     """
     img_dir, lbl_dir = split_dirs(split)
     if not img_dir.is_dir():
@@ -41,7 +42,7 @@ def load_dataset_list(split, keep_neg_ratio=1.0, seed=42):
                     (boxes if is_person else ign).append(box)
         (pos if boxes else neg).append((str(img_path), boxes, ign))
     rng = random.Random(seed)
-    n_keep = int(len(pos) * keep_neg_ratio)
+    n_keep = len(neg) if keep_neg_ratio is None else int(len(pos) * keep_neg_ratio)
     neg = rng.sample(neg, min(len(neg), n_keep))
     allv = pos + neg
     rng.shuffle(allv)
@@ -121,3 +122,26 @@ def build_batch_arrays(batch_samples, is_train=True):
         images_np[i, 0] = normalize(img)
         targets_np[i] = make_targets(boxes, ign)
     return images_np, targets_np
+
+
+def check_no_leakage(train_splits, eval_splits=("val", "test")):
+    """
+    Arrête tout si une même image (même nom de fichier) est dans un split d'entraînement ET dans
+    val/test, ou dans val ET test. Les noms COCO / MOT17 sont uniques par image source.
+    """
+    def stems(split):
+        d = DATA_DIR / "images" / split
+        return {p.stem for p in d.glob("*.png")} if d.is_dir() else set()
+    tr = set().union(*(stems(s) for s in train_splits))
+    ev = {s: stems(s) for s in eval_splits}
+    problems = [f"{'+'.join(train_splits)} & {s} : {len(tr & v)}" for s, v in ev.items() if tr & v]
+    names = list(ev)
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            common = ev[names[i]] & ev[names[j]]
+            if common:
+                problems.append(f"{names[i]} & {names[j]} : {len(common)}")
+    if problems:
+        raise SystemExit("FUITE DE DONNÉES — images communes entre splits : " + " ; ".join(problems) +
+                         "\nRégénérez les splits : python src/prepare_dataset.py (vide puis reconstruit train/val/test).")
+

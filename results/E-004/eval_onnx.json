@@ -1,5 +1,5 @@
 {
-  "onnx": "/home/jean/Downloads/aidge-smart-video-sensors-training-v2/aidge-smart-video-sensors/models/E-004/v2_fp32_best.onnx",
+  "onnx": "/home/jean/projects/aidge-smart-video-sensors/models/E-004/v2_fp32_best.onnx",
   "eval_neg_ratio": 1.0,
   "conf_thr": 0.35,
   "val": {
@@ -18,8 +18,8 @@
     "n_gt_medium": 294,
     "ap_large": 0.5373768736168416,
     "n_gt_large": 343,
-    "loss": 1.3316923868495094,
-    "n_images": 684
+    "n_images": 684,
+    "loss": 1.3316923868495094
   },
   "test": {
     "ap": 0.3030934520747508,
@@ -37,7 +37,7 @@
     "n_gt_medium": 331,
     "ap_large": 0.5508304741383097,
     "n_gt_large": 307,
-    "loss": 1.3044686218896158,
-    "n_images": 693
+    "n_images": 693,
+    "loss": 1.3044686218896158
   }
 }

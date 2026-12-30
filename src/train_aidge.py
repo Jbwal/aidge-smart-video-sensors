@@ -35,7 +35,7 @@ import aidge_onnx
 from arch_specs import ARCHS, spec_stats
 from config import (ARCH, EXP_ID, EXP_MODEL_DIR, EXP_RESULTS_DIR, ONNX_BEST_PATH, TRAIN_CKPT_PATH,
                     IMAGE_HEIGHT, IMAGE_WIDTH, STRIDE, GRID_H, GRID_W, PROJECT_ROOT)
-from dataset import load_dataset_list, build_batch_arrays
+from dataset import load_dataset_list, build_batch_arrays, check_no_leakage
 from det_targets import compute_loss_and_grad
 from eval_onnx import evaluate_graph, evaluate_onnx
 from model_aidge import build_model, dw_layer_names, project_depthwise, to_deploy, save_weights, load_weights
@@ -53,7 +53,15 @@ EVAL_CONF_THR = 0.35
 SEED = 0
 RESUME = os.environ.get("RESUME", "0") == "1"
 # Sources d'entraînement. val / test restent ceux de val2017 : les scores restent comparables.
-TRAIN_SPLITS = os.environ.get("TRAIN_SPLITS", "train").split(",")
+# Une source = un nom de split, éventuellement suivi de @ratio d'images vides (relatif aux images avec
+# personnes) ou @all (toutes). Sans @ : TRAIN_NEG_RATIO. Ex. : train,train2017,mot17,caviar@1.0,lasiesta@all
+TRAIN_SOURCES = [(t.split("@")[0], t.split("@")[1] if "@" in t else str(TRAIN_NEG_RATIO))
+                 for t in os.environ.get("TRAIN_SPLITS", "train").split(",")]
+TRAIN_SPLITS = [name for name, _ in TRAIN_SOURCES]
+# Split qui choisit la meilleure époque (val = COCO, comme avant ; ex. caviarval pour le scénario couloir)
+SELECT_SPLIT = os.environ.get("SELECT_SPLIT", "val")
+# Affinage : poids de départ pris dans une autre expérience (ex. models/E-004/v2_fp32_best_train.npz)
+INIT_FROM = os.environ.get("INIT_FROM")
 
 
 # ----------------------------------------------------------------------------- utilitaires
@@ -106,12 +114,16 @@ def train():
     if ONNX_BEST_PATH.exists() and not RESUME:
         raise FileExistsError(f"{ONNX_BEST_PATH} existe déjà : changez EXP_ID ou mettez RESUME=1")
 
+    eval_splits = tuple(dict.fromkeys(["val", "test", SELECT_SPLIT]))
+    check_no_leakage(TRAIN_SPLITS, eval_splits)      # aucune image commune entre entraînement et val/test
     train_samples = []
-    for split in TRAIN_SPLITS:                       # ex. TRAIN_SPLITS=train,train2017
-        part = load_dataset_list(split, keep_neg_ratio=TRAIN_NEG_RATIO)
-        print(f"  split {split} : {len(part)} images")
+    for split, ratio in TRAIN_SOURCES:
+        part = load_dataset_list(split, keep_neg_ratio=None if ratio == "all" else float(ratio))
+        n_empty = sum(1 for p_ in part if not p_[1])
+        print(f"  split {split} : {len(part)} images dont {n_empty} sans personne (ratio {ratio})")
         train_samples += part
-    val_samples = load_dataset_list("val", keep_neg_ratio=EVAL_NEG_RATIO)
+    val_samples = load_dataset_list(SELECT_SPLIT, keep_neg_ratio=EVAL_NEG_RATIO)
+    print(f"Choix de la meilleure époque sur : {SELECT_SPLIT}")
     stats = spec_stats(ARCHS[ARCH])
     print(f"[{EXP_ID}] {ARCH} : {stats['params']} params, {stats['macs'] / 1e6:.1f} MMAC, RF {stats['rf_px']} px")
     print(f"{len(train_samples)} train | {len(val_samples)} val | grille {GRID_H}x{GRID_W} (stride {STRIDE})")
@@ -120,6 +132,9 @@ def train():
     dw_names = dw_layer_names(ARCH)
     if dw_names:
         print(f"Depthwise entraînées en mode masqué (backward DW absent du backend cpu) : {dw_names}")
+    if INIT_FROM:
+        load_weights(model, INIT_FROM)
+        print(f"Poids initiaux : {INIT_FROM}")
     if RESUME and TRAIN_CKPT_PATH.is_file():
         load_weights(model, TRAIN_CKPT_PATH)
         print(f"Poids rechargés depuis {TRAIN_CKPT_PATH.relative_to(PROJECT_ROOT)}")
@@ -182,7 +197,7 @@ def train():
 
     # ---- évaluation finale sur l'ONNX de DÉPLOIEMENT relu depuis le disque (le fichier qui sera quantifié).
     # Le val est recalculé pour vérifier qu'il redonne le meilleur score de l'entraînement.
-    val_onnx = evaluate_onnx(ONNX_BEST_PATH, "val", BATCH_SIZE)
+    val_onnx = evaluate_onnx(ONNX_BEST_PATH, SELECT_SPLIT, BATCH_SIZE)
     if abs(val_onnx["ap"] - best["ap"]) > 1e-3:
         print(f"ATTENTION : AP50 val de l'ONNX relu = {val_onnx['ap']:.3f} != {best['ap']:.3f} à l'entraînement")
     test_metrics = None
@@ -198,7 +213,7 @@ def train():
         "arch": ARCH, "arch_stats_estimated": stats, "input": [1, 1, IMAGE_HEIGHT, IMAGE_WIDTH],
         "hyperparams": {"batch_size": BATCH_SIZE, "epochs_max": EPOCHS, "lr": LEARNING_RATE, "min_lr": MIN_LR,
                         "warmup": WARMUP_EPOCHS, "patience": PATIENCE, "box_weight": BOX_WEIGHT,
-                        "train_neg_ratio": TRAIN_NEG_RATIO, "train_splits": TRAIN_SPLITS, "eval_neg_ratio": EVAL_NEG_RATIO, "seed": SEED},
+                        "train_neg_ratio": TRAIN_NEG_RATIO, "train_splits": [f"{n}@{r}" for n, r in TRAIN_SOURCES], "select_split": SELECT_SPLIT, "init_from": INIT_FROM, "eval_neg_ratio": EVAL_NEG_RATIO, "seed": SEED},
         "dataset": {"train": len(train_samples), "val": len(val_samples)},
         "best_epoch": best["epoch"], "val_best": best.get("val"), "val_onnx": val_onnx, "test": test_metrics,
         "onnx": str(ONNX_BEST_PATH.relative_to(PROJECT_ROOT)), "depthwise_training": "masked" if dw_names else "none", "format": "FP32, CPU Aidge (mesuré)",

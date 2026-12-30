@@ -177,3 +177,17 @@ def test_loader_crowd_class_is_ignored(tmp_path, monkeypatch):
     monkeypatch.setattr(dataset, "DATA_DIR", tmp_path)
     (_, boxes, ign), = dataset.load_dataset_list("val")
     assert len(boxes) == 1 and len(ign) == 2                   # foule + trop petite -> ignorées
+
+
+def test_leakage_check(tmp_path, monkeypatch):
+    import cv2
+    import dataset
+    for split, names in (("train", ["a", "b"]), ("val", ["c"]), ("test", ["d"])):
+        (tmp_path / "images" / split).mkdir(parents=True)
+        for n in names:
+            cv2.imwrite(str(tmp_path / "images" / split / f"{n}.png"), np.zeros((4, 4), np.uint8))
+    monkeypatch.setattr(dataset, "DATA_DIR", tmp_path)
+    dataset.check_no_leakage(["train"])                                   # propre : pas d'erreur
+    cv2.imwrite(str(tmp_path / "images" / "test" / "a.png"), np.zeros((4, 4), np.uint8))
+    with pytest.raises(SystemExit, match="train & test : 1"):
+        dataset.check_no_leakage(["train"])

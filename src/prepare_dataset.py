@@ -211,6 +211,9 @@ def process_dataset():
         n_img = len(list((PROCESSED_DIR / "images" / split).glob("*.png")))
         n_lbl = len(list((PROCESSED_DIR / "labels" / split).glob("*.txt")))
         print(f"  {split:<5} : {n_img} images dont {n_lbl} avec personnes")
+    from dataset import check_no_leakage
+    check_no_leakage(["train"])
+    print("Contrôle de fuite : aucune image commune entre train, val et test")
     print(f"Prétraitement QQVGA terminé dans : {PROCESSED_DIR}")
 
 

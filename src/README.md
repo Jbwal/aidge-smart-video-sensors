@@ -97,3 +97,63 @@ ARCH=v2 EXP_ID=E-004 EPOCHS=20 TRAIN_SPLITS=train,train2017 python src/train_aid
 ```
 E-004 passe à 20 époques : avec 10× plus d'images, 60 époques prendraient ~27 h. Il voit malgré
 tout ~3,5× plus d'exemples qu'E-001.
+
+## Export via la plateforme ASYGN Colibry (exigé)
+
+La plateforme accepte un ONNX INT8 quantifié en PTQ, format QDQ ou QOperator. L'entraînement reste
+fait avec Aidge ; la quantification pour la plateforme est faite par `onnxruntime.quantization`
+(activations uint8 asymétriques per-tensor, poids int8 per-tensor, entrée fixée sur [-1, 1] pour que
+le NNPA reçoive directement les pixels bruts de la caméra).
+
+Environnement séparé conseillé (évite les conflits de versions avec Aidge / TensorFlow) :
+```bash
+python3 -m venv ~/py_env_quant && source ~/py_env_quant/bin/activate
+python -m pip install "onnx" "onnxruntime>=1.17" numpy opencv-python matplotlib
+EXP_ID=E-004 ARCH=v2 python src/quantize_onnx_qdq.py
+```
+1. Vérifier dans la sortie : perte AP50 QDQ < 0,02 (val et test), « u8 = 1.0000 x pixel ».
+2. Envoyer `models/E-004/colibry_platform/v2_int8_qdq.onnx` sur la plateforme, mode
+   « Bitstream generation only » (QOperator si le QDQ est refusé).
+3. Contrôler le log : pas de « Float input model detected », ~4,9 M cycles, `sfin` / `offin`.
+4. Essai sur carte : `REF=platform_reference.npz EXP_ID=E-004 python src/compare_nnpa_output.py uart.log`.
+Si la perte dépasse 0,02 : `CALIB=entropy` ou `PERCENTILE=99.99`, une option à la fois.
+
+### Essai sur carte du bitstream de la plateforme
+Le firmware d'un export Aidge v2 (`models/E-001/colibry_export`) sert de banc d'essai : seul le
+bitstream change (celui téléchargé depuis la plateforme), et l'image embarquée est remplacée.
+```bash
+EXP_ID=E-004 python src/make_firmware_input.py models/E-001/colibry_export   # image de référence -> firmware
+# main.cpp : imprimer les 1500 sorties ; make ; programmer le firmware + le .nnpa de la PLATEFORME
+REF=platform_reference.npz FW_DIR=models/E-001/colibry_export EXP_ID=E-004 \
+    python src/compare_nnpa_output.py uart.log
+```
+
+## MOT17 (caméra fixe) : E-005
+```bash
+python src/prepare_mot17.py /chemin/vers/MOT17            # splits mot17 (train) et mot17val (MOT17-02)
+EXP_ID=E-004 ARCH=v2 python src/eval_onnx.py models/E-004/v2_fp32_best.onnx mot17val   # point de départ
+ARCH=v2 EXP_ID=E-005 INIT_FROM=models/E-004/v2_fp32_best_train.npz EPOCHS=6 LR=2e-4 \
+    TRAIN_SPLITS=train,train2017,mot17 python src/train_aidge.py
+EXP_ID=E-005 ARCH=v2 python src/eval_onnx.py models/E-005/v2_fp32_best.onnx mot17val
+```
+E-005 part des poids d'E-004 (affinage court, LR ÷ 5). Il est jugé sur deux axes : la validation
+COCO habituelle (ne doit pas baisser) et mot17val (caméra fixe, doit monter).
+
+## CAVIAR + E-007 (entraînement depuis zéro, mélange final)
+
+Téléchargement (archives JPEG + vérités terrain, un dossier par clip) :
+```bash
+mkdir -p ~/datasets/caviar && cd ~/datasets/caviar
+wget -r -l 1 -nH --cut-dirs=1 -A "*.tar.gz,*gt.xml" -I /rbf/CAVIARDATA1,/rbf/CAVIARDATA2 \
+     https://homepages.inf.ed.ac.uk/rbf/CAVIARDATA1/
+cd -
+python src/prepare_caviar.py ~/datasets/caviar      # splits caviar (train) et caviarval (scénarios tenus à part)
+```
+E-007 part de poids aléatoires. Images vides : toutes celles de CAVIAR (`caviar@all`). La meilleure
+époque est choisie sur `caviarval` (scénario couloir), pas sur COCO :
+```bash
+ARCH=v2 EXP_ID=E-007 EPOCHS=14 TRAIN_SPLITS=train,train2017,mot17,caviar@all SELECT_SPLIT=caviarval \
+    python src/train_aidge.py
+for s in val test caviarval mot17val; do EXP_ID=E-007 ARCH=v2 python src/eval_onnx.py models/E-007/v2_fp32_best.onnx $s; done
+```
+Nouvelle ligne de l'évaluation : « images vides : X fausse(s) détection(s) par image », le symptôme vu sur la carte.
